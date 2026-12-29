@@ -1,4 +1,4 @@
-# LED-Bokeh-Auswertung – README
+README
 
 ## 1. Ziel
 
