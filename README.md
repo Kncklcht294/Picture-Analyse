@@ -1,4 +1,4 @@
-README
+# LED-Bokeh-Auswertung – README
 
 ## 1. Ziel
 
@@ -40,6 +40,17 @@ Alle wesentlichen Parameter stehen am Anfang der Python-Datei.
 | `saettigungsgrenze` | 250 | RGB-Kanalwert, ab dem ein Pixel als gesättigt gilt |
 
 Die Parameter sind Startwerte und sollten anhand repräsentativer Originalbilder überprüft werden.
+
+
+## 3.1 Ordnerstruktur und rekursive Suche
+
+Der angegebene `bild_ordner` ist der feste Hauptordner. Das Programm durchsucht ihn mit `rglob("*")` rekursiv, findet also Bilder sowohl direkt in den Unterordnern als auch in beliebig tief verschachtelten Unterordnern.
+
+In der CSV gibt es dafür eine Spalte `Pfad_ab_Hauptordner`. Sie enthält den relativen Ordnerpfad ohne den festen Hauptordner, zum Beispiel `Abstand_500/Wiederholung_1`. Der Dateiname steht weiterhin separat in `Dateiname`.
+
+Die Ergebnisse werden nach dem ersten Unterordner gruppiert. Zwischen den Gruppen der ersten Unterordnerebene wird in der CSV eine Leerzeile eingefügt. Bilder aus tiefer verschachtelten Ordnern bleiben bei ihrem ersten Unterordner gruppiert. Bilder, die direkt im Hauptordner liegen, erhalten den Pfadwert `(Hauptordner)`.
+
+**Hinweis:** Die Leerzeilen sind eine reine Lesehilfe. Für spätere automatische Auswertungen müssen sie beim Einlesen als Leerzeilen übersprungen werden. Die Pfadspalte bleibt die maßgebliche Zuordnung.
 
 ## 4. Bilddaten und RGB-Auswertung
 
