@@ -11,12 +11,14 @@ from scipy.ndimage import median_filter, convolve
 # EINSTELLUNGEN
 # ============================================================
 
-# Ordner mit den Originalbildern
-bild_ordner = Path(r"C:/Users/hp/Pictures/Gypt/2026_11_12")
+# Hauptordner mit den Originalbildern.
+# Alle Unterordner werden automatisch und rekursiv durchsucht.
+bild_ordner = Path(r"C:/Users/hp/Pictures/Gypt/")
+ignorierte_ordner = {"Ordnername1", "Ordnername2"}
 
 # Speicherort der CSV-Datei
 csv_datei = Path(
-    r"C:/Users/hp/Documents/GYPT/results of pixel to objectdistance 1099 12_11_2026.csv"
+    r"C:/Users/hp/Documents/GYPT/results of all Experiment until end of 26"
 )
 
 # Relative Schwelle auf Basis des 99,9-%-Quantils des Rot-Exzess-Signals
@@ -214,9 +216,28 @@ def main():
     if not bild_ordner.exists() or not bild_ordner.is_dir():
         raise FileNotFoundError(f"Bildordner nicht gefunden: {bild_ordner}")
 
-    bild_dateien = sorted(
-        datei for datei in bild_ordner.iterdir()
-        if datei.is_file() and datei.suffix.lower() in bild_formate
+     # Bilder rekursiv sammeln und ignorierte Unterordner überspringen
+        ignorierte_ordner = {"Test", "Alt", "Ausschuss"}
+    
+        bild_dateien = [
+        datei for datei in bild_ordner.rglob("*")
+        if datei.is_file()
+        and datei.suffix.lower() in bild_formate
+        and not any(
+            teil in ignorierte_ordner
+            for teil in datei.relative_to(bild_ordner).parts[1:-1]
+        )
+    ]
+   
+    # Nach dem ersten Unterordner gruppieren. So bleiben auch Bilder aus
+    # tiefer verschachtelten Ordnern in der Gruppe ihres ersten Unterordners.
+    def gruppenschluessel(datei):
+        relativ = datei.relative_to(bild_ordner)
+        return relativ.parts[0] if len(relativ.parts) > 1 else "(Hauptordner)"
+
+    bild_dateien.sort(
+        key=lambda datei: (gruppenschluessel(datei).casefold(),
+                           datei.relative_to(bild_ordner).as_posix().casefold())
     )
 
     ausgabe_datei = csv_datei
@@ -232,6 +253,7 @@ def main():
         datei = ausgabe_datei.open("w", newline="", encoding="utf-8-sig")
 
     spalten = [
+        "Pfad_ab_Hauptordner",
         "Dateiname",
         "Breite_px",
         "Hoehe_px",
@@ -261,16 +283,29 @@ def main():
 
     erfolgreich = 0
     fehler = 0
+    letzte_gruppe = None
 
     with datei:
         writer = csv.DictWriter(datei, fieldnames=spalten, delimiter=";")
         writer.writeheader()
 
         for bild_pfad in bild_dateien:
+            gruppe = gruppenschluessel(bild_pfad)
+            if letzte_gruppe is not None and gruppe != letzte_gruppe:
+                # Eine echte Leerzeile als optische Trennung der ersten Unterordner.
+                writer.writer.writerow([])
+            letzte_gruppe = gruppe
+
+            relativ = bild_pfad.relative_to(bild_ordner)
+            relativer_pfad = relativ.parent.as_posix()
+            if relativer_pfad == ".":
+                relativer_pfad = "(Hauptordner)"
+
             try:
                 ergebnis = verarbeite_bild(bild_pfad)
 
                 zeile = {
+                    "Pfad_ab_Hauptordner": relativer_pfad,
                     "Dateiname": bild_pfad.name,
                     "Breite_px": ergebnis["breite_px"],
                     "Hoehe_px": ergebnis["hoehe_px"],
@@ -323,6 +358,7 @@ def main():
             except Exception as fehler_text:
                 fehler += 1
                 writer.writerow({
+                    "Pfad_ab_Hauptordner": relativer_pfad,
                     "Dateiname": bild_pfad.name,
                     "Status": f"FEHLER: {fehler_text}",
                 })
