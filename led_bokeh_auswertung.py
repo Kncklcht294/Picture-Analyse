@@ -217,7 +217,7 @@ def main():
         raise FileNotFoundError(f"Bildordner nicht gefunden: {bild_ordner}")
 
      # Bilder rekursiv sammeln und ignorierte Unterordner überspringen
-        ignorierte_ordner = {"Test", "Alt", "Ausschuss"}
+    ignorierte_ordner = {"Test", "Alt", "Ausschuss"}
     
         bild_dateien = [
         datei for datei in bild_ordner.rglob("*")
@@ -227,7 +227,7 @@ def main():
             teil in ignorierte_ordner
             for teil in datei.relative_to(bild_ordner).parts[1:-1]
         )
-    ]
+    ]    
    
     # Nach dem ersten Unterordner gruppieren. So bleiben auch Bilder aus
     # tiefer verschachtelten Ordnern in der Gruppe ihres ersten Unterordners.
